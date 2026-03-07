@@ -1,80 +1,126 @@
-# Training and Connection Platform (Professional Backend)
+# Training Platform Backend
 
-Production-style Spring Boot backend for training management, user connection, direct messaging, reviews, and notifications.
+Spring Boot backend for training management, user connections, messaging, reviews, notifications, and admin management.
 
-## Stack
+## 1. Tech Stack
 
 - Spring Boot 4
 - Spring Security + JWT
 - Spring Data JPA
-- PostgreSQL (runtime)
+- PostgreSQL
 - H2 (tests)
 
-## Roles
+## 2. Roles and What They Can Do
 
-- `ROLE_ADMIN`
-- `ROLE_TRAINER`
-- `ROLE_USER`
+### `ROLE_ADMIN`
 
-## Professional Features
+- View all users
+- Change user roles
+- Reset any user/trainer/admin password
+- Create categories
+- Access all admin endpoints (`/api/admin/**`)
 
-- Authentication with JWT (`register`, `login`)
-- Role-based authorization
-- Training management with advanced fields
-  - category, level, price, capacity, schedule, status
-  - paginated + filtered listing
-  - enrollment rules and capacity handling (`OPEN`/`FULL`)
-- Connection system
-  - send request
-  - accept/reject request
-  - pending and full connection history
-- Direct messaging between users
-- Review system for enrolled participants (1-5 rating)
-- Notification center for key events
-  - message received
-  - enrollment updates
-  - connection updates
-  - reviews
-- Admin panel APIs
-  - list users
-  - update user role (e.g., promote to trainer)
-- Bootstrap data initializer
-  - default admin
-  - default trainer
-  - default categories
+### `ROLE_TRAINER`
 
-## Default Accounts
+- Create trainings
+- Manage own trainings
+- See own created trainings
+- Use common user features (connections, messages, notifications)
+
+### `ROLE_USER`
+
+- Register and login
+- Browse trainings
+- Enroll/unenroll in trainings
+- Send/receive connection requests
+- Send/receive messages
+- Write reviews (where allowed)
+- Forgot/reset own password
+
+## 3. Default Accounts (when seed enabled)
 
 - Admin: `admin@training.com` / `Admin@123`
 - Trainer: `trainer@training.com` / `Trainer@123`
 
-## Configuration
+## 4. Configuration
 
-Environment variables (optional):
-
-- `DB_URL` (default `jdbc:postgresql://localhost:5432/training_platform`)
-- `DB_USERNAME` (default `postgres`)
-- `DB_PASSWORD` (default `postgres`)
-- `JWT_SECRET` (Base64 string)
-
-## Run
+Create env file:
 
 ```bash
+cp .env.example .env
+```
+
+Key variables:
+
+- `DB_URL`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+- `JWT_SECRET`
+- `MAIL_HOST`
+- `MAIL_PORT`
+- `MAIL_USERNAME`
+- `MAIL_PASSWORD`
+- `MAIL_SMTP_AUTH`
+- `MAIL_SMTP_STARTTLS`
+- `APP_MAIL_FROM`
+- `APP_PASSWORD_RESET_FRONTEND_URL`
+- `APP_PASSWORD_RESET_EXPIRATION_MINUTES`
+- `APP_PASSWORD_RESET_REQUIRE_EMAIL_DELIVERY`
+- `APP_PASSWORD_RESET_DEBUG_RETURN_TOKEN`
+
+Load env and run:
+
+```bash
+set -a
+source .env
+set +a
 ./mvnw spring-boot:run
 ```
 
-## Test
+## 5. Authentication Flow (Step by Step)
 
-```bash
-./mvnw test
+1. Register:
+   - `POST /api/auth/register`
+   - fields: `name`, `email`, `phoneNumber`, `password`
+2. Login:
+   - `POST /api/auth/login`
+   - returns JWT token
+3. Send token in protected calls:
+
+```http
+Authorization: Bearer <jwt_token>
 ```
 
-## API Overview
+## 6. Forgot Password Flow (Step by Step)
+
+1. Request reset:
+   - `POST /api/auth/forgot-password`
+   - body: `{ "email": "user@gmail.com" }`
+2. Receive reset link (or token in debug mode)
+3. Reset:
+   - `POST /api/auth/reset-password`
+   - body: `{ "token": "...", "newPassword": "NewPass123" }`
+
+## 7. Admin Flow (Step by Step)
+
+1. Login as admin
+2. List users:
+   - `GET /api/admin/users`
+3. Change role:
+   - `PATCH /api/admin/users/{userId}/role`
+   - body: `{ "role": "ROLE_TRAINER" }`
+4. Reset password:
+   - `PATCH /api/admin/users/{userId}/reset-password`
+   - body: `{ "newPassword": "NewPass123" }`
+
+## 8. API Summary
 
 ### Auth
 
 - `POST /api/auth/register`
 - `POST /api/auth/login`
+- `POST /api/auth/forgot-password`
+- `POST /api/auth/reset-password`
 
 ### Categories
 
@@ -92,22 +138,25 @@ Environment variables (optional):
 - `POST /api/trainings/{id}/unenroll`
 - `DELETE /api/trainings/{id}`
 
-### Reviews
-
-- `POST /api/trainings/{trainingId}/reviews`
-- `GET /api/trainings/{trainingId}/reviews`
-
 ### Connections
 
 - `POST /api/connections/request`
+  - body: `{ "receiverEmail": "user@gmail.com" }`
 - `POST /api/connections/{requestId}/respond`
+  - body: `{ "accept": true }`
 - `GET /api/connections`
 - `GET /api/connections/pending`
 
 ### Messages
 
 - `POST /api/messages`
-- `GET /api/messages/with/{userId}`
+  - body: `{ "recipientEmail": "user@gmail.com", "content": "Hello" }`
+- `GET /api/messages/with?userEmail=user@gmail.com`
+
+### Reviews
+
+- `POST /api/trainings/{trainingId}/reviews`
+- `GET /api/trainings/{trainingId}/reviews`
 
 ### Notifications
 
@@ -118,9 +167,4 @@ Environment variables (optional):
 
 - `GET /api/admin/users`
 - `PATCH /api/admin/users/{userId}/role`
-
-## Authorization Header
-
-```http
-Authorization: Bearer <jwt_token>
-```
+- `PATCH /api/admin/users/{userId}/reset-password`

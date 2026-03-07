@@ -9,8 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,9 +31,9 @@ public class MessageController {
                 .body(messageService.sendMessage(authentication.getName(), request));
     }
 
-    @GetMapping("/with/{userId}")
-    public ResponseEntity<List<MessageResponse>> getConversation(@PathVariable Long userId,
+    @GetMapping("/with")
+    public ResponseEntity<List<MessageResponse>> getConversation(@RequestParam("userEmail") String userEmail,
                                                                  Authentication authentication) {
-        return ResponseEntity.ok(messageService.getConversation(authentication.getName(), userId));
+        return ResponseEntity.ok(messageService.getConversation(authentication.getName(), userEmail));
     }
 }

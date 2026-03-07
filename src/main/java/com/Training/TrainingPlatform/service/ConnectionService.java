@@ -25,9 +25,8 @@ public class ConnectionService {
     private final NotificationService notificationService;
 
     public ConnectionResponse sendRequest(String senderEmail, ConnectionRequestCreateDto requestDto) {
-        User sender = getUserByEmail(senderEmail);
-        User receiver = userRepository.findById(requestDto.getReceiverId())
-                .orElseThrow(() -> new ResourceNotFoundException("Receiver not found"));
+        User sender = getUserByEmail(normalizeEmail(senderEmail));
+        User receiver = getUserByEmail(normalizeEmail(requestDto.getReceiverEmail()));
 
         if (sender.getId().equals(receiver.getId())) {
             throw new BadRequestException("You cannot connect with yourself");
@@ -53,7 +52,7 @@ public class ConnectionService {
     }
 
     public ConnectionResponse respondToRequest(Long requestId, boolean accept, String userEmail) {
-        User currentUser = getUserByEmail(userEmail);
+        User currentUser = getUserByEmail(normalizeEmail(userEmail));
         ConnectionRequest request = connectionRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Connection request not found"));
 
@@ -76,7 +75,7 @@ public class ConnectionService {
     }
 
     public List<ConnectionResponse> myConnections(String userEmail) {
-        User currentUser = getUserByEmail(userEmail);
+        User currentUser = getUserByEmail(normalizeEmail(userEmail));
         return connectionRequestRepository
                 .findBySenderIdOrReceiverIdOrderByCreatedAtDesc(currentUser.getId(), currentUser.getId())
                 .stream()
@@ -85,7 +84,7 @@ public class ConnectionService {
     }
 
     public List<ConnectionResponse> myPendingRequests(String userEmail) {
-        User currentUser = getUserByEmail(userEmail);
+        User currentUser = getUserByEmail(normalizeEmail(userEmail));
         return connectionRequestRepository.findByReceiverIdAndStatusOrderByCreatedAtDesc(
                         currentUser.getId(), ConnectionStatus.PENDING)
                 .stream()
@@ -96,5 +95,9 @@ public class ConnectionService {
     private User getUserByEmail(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase();
     }
 }

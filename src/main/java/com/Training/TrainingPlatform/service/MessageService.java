@@ -24,9 +24,8 @@ public class MessageService {
     private final NotificationService notificationService;
 
     public MessageResponse sendMessage(String senderEmail, MessageRequest request) {
-        User sender = getUserByEmail(senderEmail);
-        User recipient = userRepository.findById(request.getRecipientId())
-                .orElseThrow(() -> new ResourceNotFoundException("Recipient not found"));
+        User sender = getUserByEmail(normalizeEmail(senderEmail));
+        User recipient = getUserByEmail(normalizeEmail(request.getRecipientEmail()));
 
         if (sender.getId().equals(recipient.getId())) {
             throw new BadRequestException("You cannot send a message to yourself");
@@ -47,12 +46,11 @@ public class MessageService {
         return MessageResponse.fromEntity(savedMessage);
     }
 
-    public List<MessageResponse> getConversation(String currentUserEmail, Long withUserId) {
-        User currentUser = getUserByEmail(currentUserEmail);
-        userRepository.findById(withUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    public List<MessageResponse> getConversation(String currentUserEmail, String withUserEmail) {
+        User currentUser = getUserByEmail(normalizeEmail(currentUserEmail));
+        User withUser = getUserByEmail(normalizeEmail(withUserEmail));
 
-        return messageRepository.findConversation(currentUser.getId(), withUserId)
+        return messageRepository.findConversation(currentUser.getId(), withUser.getId())
                 .stream()
                 .map(MessageResponse::fromEntity)
                 .toList();
@@ -61,5 +59,9 @@ public class MessageService {
     private User getUserByEmail(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase();
     }
 }

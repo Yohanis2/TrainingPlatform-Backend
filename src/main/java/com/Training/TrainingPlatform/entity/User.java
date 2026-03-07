@@ -42,6 +42,9 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(name = "phone_number", unique = true, length = 20)
+    private String phoneNumber;
+
     @JsonIgnore
     @Column(nullable = false)
     private String password;

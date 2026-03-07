@@ -1,7 +1,7 @@
 package com.Training.TrainingPlatform.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,8 +9,9 @@ import lombok.Setter;
 @Setter
 public class MessageRequest {
 
-    @NotNull
-    private Long recipientId;
+    @Email
+    @NotBlank
+    private String recipientEmail;
 
     @NotBlank
     private String content;
